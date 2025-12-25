@@ -25,10 +25,52 @@
           class="header-menu"
         >
           <el-menu-item index="dashboard">风险监控大屏</el-menu-item>
-          <el-menu-item index="risk-analysis">风险分析</el-menu-item>
-          <el-menu-item index="alert-manage">预警管理</el-menu-item>
-          <el-menu-item index="data-manage">数据管理</el-menu-item>
+          <el-menu-item 
+            v-if="canAccessRiskAnalysis(userRole)" 
+            index="risk-analysis"
+          >
+            风险分析
+          </el-menu-item>
+          <el-menu-item 
+            v-if="canAccessAlertManage(userRole)" 
+            index="alert-manage"
+          >
+            预警管理
+          </el-menu-item>
+          <el-menu-item 
+            v-if="canAccessDataManage(userRole)" 
+            index="data-manage"
+          >
+            数据管理
+          </el-menu-item>
+          <el-menu-item 
+            v-if="canExecuteSQL(userRole)" 
+            index="sql-execute"
+          >
+            SQL操作
+          </el-menu-item>
+          <el-menu-item 
+            v-if="canAccessPovertyAchievement(userRole)" 
+            index="poverty-achievement"
+          >
+            成果展示
+          </el-menu-item>
+          <el-menu-item 
+            v-if="canUseAI(userRole)" 
+            index="deepseek-chat"
+          >
+            AI助手
+          </el-menu-item>
         </el-menu>
+      </div>
+      <div class="header-actions">
+        <div class="user-info">
+          <span class="user-name">{{ username || '访客' }}</span>
+          <el-tag size="small" effect="dark" type="info">{{ userRole || '未登录' }}</el-tag>
+        </div>
+        <el-button type="primary" size="small" @click="handleLogout">
+          退出登录
+        </el-button>
       </div>
     </el-header>
     
@@ -44,15 +86,32 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ArrowLeft } from '@element-plus/icons-vue'
+import {
+  canAccessRiskAnalysis,
+  canAccessAlertManage,
+  canAccessDataManage,
+  canAccessPovertyAchievement,
+  canUseAI,
+  canExecuteSQL
+} from '../utils/permission'
 
 const router = useRouter()
 const route = useRoute()
 
+// 当前用户角色
+const userRole = computed(() => {
+  return localStorage.getItem('userRole') || ''
+})
+
+const username = computed(() => {
+  return localStorage.getItem('username') || ''
+})
+
 // 需要缓存的视图（避免重复加载数据）
-const cachedViews = ['Dashboard', 'RiskAnalysis', 'AlertManage', 'DataManage']
+const cachedViews = ['Dashboard', 'RiskAnalysis', 'AlertManage', 'DataManage', 'SqlExecute', 'PovertyAchievement', 'DeepSeekChat']
 
 // 当前激活的菜单
 const activeMenu = computed(() => {
@@ -61,6 +120,9 @@ const activeMenu = computed(() => {
   if (name === 'RiskAnalysis') return 'risk-analysis'
   if (name === 'AlertManage') return 'alert-manage'
   if (name === 'DataManage') return 'data-manage'
+  if (name === 'SqlExecute') return 'sql-execute'
+  if (name === 'PovertyAchievement') return 'poverty-achievement'
+  if (name === 'DeepSeekChat') return 'deepseek-chat'
   return 'dashboard'
 })
 
@@ -77,6 +139,13 @@ const handleMenuSelect = (index: string) => {
 // 返回按钮处理
 const handleBack = () => {
   router.push('/dashboard')
+}
+
+const handleLogout = () => {
+  localStorage.removeItem('isLoggedIn')
+  localStorage.removeItem('userRole')
+  localStorage.removeItem('username')
+  router.push('/login')
 }
 </script>
 
@@ -141,6 +210,24 @@ const handleBack = () => {
   flex: 1;
   display: flex;
   justify-content: flex-end;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: 20px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.9);
+  
+  .user-name {
+    font-weight: 500;
+  }
 }
 
 .header-menu {
